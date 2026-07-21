@@ -27,6 +27,7 @@
   },
   "routes": [
     "fixos://host/doctor/query/report",
+    "fixos://host/audit/query/recent",
     "fixos://host/storage/query/status",
     "fixos://host/storage/query/plan",
     "fixos://host/storage/query/preview",

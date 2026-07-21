@@ -3,9 +3,15 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 
+import pytest
 from urirun import v2
 
 from urirun_connector_fixos import core
+
+
+@pytest.fixture(autouse=True)
+def isolated_audit_log(tmp_path, monkeypatch):
+    monkeypatch.setenv(core.AUDIT_LOG_ENV, str(tmp_path / "fixos-audit.jsonl"))
 
 
 @dataclass
@@ -64,6 +70,7 @@ def test_bindings_are_isolated_to_fixos_and_typed():
     bindings = core.urirun_bindings()["bindings"]
     assert set(bindings) == {
         "fixos://host/doctor/query/report",
+        "fixos://host/audit/query/recent",
         "fixos://host/storage/query/status",
         "fixos://host/storage/query/plan",
         "fixos://host/storage/query/preview",
@@ -94,6 +101,15 @@ def test_storage_plan_is_read_only(monkeypatch):
     assert result["mutating"] is False
     assert result["plan"]["safe_cleanup_gb"] == 0.25
     assert scanner.cleanup_calls == []
+
+
+def test_audit_route_returns_sanitized_decisions():
+    core._audit("storage.plan", selectedServices=["pip"], safeGb=0.25)
+    result = core.audit_recent(10)
+    assert result["ok"] is True
+    assert result["count"] == 1
+    assert result["records"][0]["event"] == "storage.plan"
+    assert "token" not in json.dumps(result).lower()
 
 
 def test_preview_never_executes(monkeypatch):

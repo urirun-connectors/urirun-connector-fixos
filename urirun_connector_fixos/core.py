@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import json
+import os
 import shutil
+from datetime import datetime, timezone
 from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
 from typing import Any
 
 import urirun
@@ -16,6 +20,8 @@ conn = _urirun_compat.connector(CONNECTOR_ID, scheme="fixos", target="host")
 CONFIRMATION = "CLEAN SAFE CACHE"
 MIN_THRESHOLD_MB = 1
 MAX_THRESHOLD_MB = 1024 * 1024
+AUDIT_LOG_ENV = "URIRUN_FIXOS_AUDIT_LOG"
+AUDIT_LOG_DEFAULT = "~/.urirun/logs/fixos-audit.jsonl"
 
 # Intentionally narrower than FixOS' SAFE tier. These are rebuildable developer caches
 # with no container, application, browser-profile, package-manager or user-data stores.
@@ -61,6 +67,47 @@ def _installed_version(package: str) -> str:
         return version(package)
     except PackageNotFoundError:
         return ""
+
+
+def _audit_path() -> Path:
+    return Path(os.path.expanduser(os.environ.get(AUDIT_LOG_ENV, AUDIT_LOG_DEFAULT)))
+
+
+def _audit(event: str, **fields: Any) -> str:
+    """Append one secret-free decision record; telemetry must never break a route."""
+    path = _audit_path()
+    record = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "connector": CONNECTOR_ID,
+        "event": event,
+        **fields,
+    }
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
+        path.chmod(0o600)
+    except Exception:  # noqa: BLE001
+        return ""
+    return str(path)
+
+
+def _read_audit(limit: int) -> list[dict[str, Any]]:
+    limit = max(1, min(int(limit), 200))
+    path = _audit_path()
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()[-limit:]
+    except FileNotFoundError:
+        return []
+    records = []
+    for line in lines:
+        try:
+            value = json.loads(line)
+        except (TypeError, ValueError):
+            continue
+        if isinstance(value, dict):
+            records.append(value)
+    return records
 
 
 def _threshold(value: int) -> int:
@@ -175,14 +222,33 @@ def doctor() -> dict[str, Any]:
     fixos_version = _installed_version("fixos")
     return urirun.ok(
         connector=CONNECTOR_ID,
-        connectorVersion=_installed_version("urirun-connector-fixos") or "0.1.0",
+        connectorVersion=_installed_version("urirun-connector-fixos") or "0.1.1",
         fixosVersion=fixos_version,
         status="ready" if fixos_version else "missing-fixos",
         llmRequired=False,
         genericShellExposed=False,
         cleanupConfirmation=CONFIRMATION,
         safeCacheServices=sorted(SAFE_CACHE_SERVICES),
+        auditLog=str(_audit_path()),
     )
+
+
+@conn.handler(
+    "audit/query/recent",
+    isolated=True,
+    meta={"label": "Read recent sanitized FixOS audit records", "contract": QUERY_CONTRACT},
+)
+def audit_recent(limit: int = 50) -> dict[str, Any]:
+    try:
+        records = _read_audit(limit)
+        return urirun.ok(
+            connector=CONNECTOR_ID,
+            auditLog=str(_audit_path()),
+            count=len(records),
+            records=records,
+        )
+    except Exception as exc:  # noqa: BLE001
+        return _fail(str(exc), "audit-recent")
 
 
 @conn.handler(
@@ -195,6 +261,14 @@ def storage_status() -> dict[str, Any]:
         total, used, free = shutil.disk_usage("/")
         gib = 1024**3
         percent = round((used / total) * 100, 2) if total else 0.0
+        audit_log = _audit(
+            "storage.status",
+            filesystem="/",
+            totalGb=round(total / gib, 2),
+            usedGb=round(used / gib, 2),
+            freeGb=round(free / gib, 2),
+            usagePercent=percent,
+        )
         return urirun.ok(
             connector=CONNECTOR_ID,
             filesystem="/",
@@ -202,6 +276,7 @@ def storage_status() -> dict[str, Any]:
             usedGb=round(used / gib, 2),
             freeGb=round(free / gib, 2),
             usagePercent=percent,
+            auditLog=audit_log,
         )
     except Exception as exc:  # noqa: BLE001
         return _fail(str(exc), "storage-status")
@@ -221,12 +296,23 @@ def storage_plan(threshold_mb: int = 100, services: str = "") -> dict[str, Any]:
             if selected
             else scanner.get_cleanup_plan()
         )
+        audit_log = _audit(
+            "storage.plan",
+            thresholdMb=scanner.threshold_mb,
+            selectedServices=selected or [],
+            servicesFound=plan.get("services_found", 0),
+            totalGb=plan.get("total_size_gb", 0),
+            safeGb=plan.get("safe_cleanup_gb", 0),
+            reviewGb=plan.get("requires_review_gb", 0),
+            dangerousGb=plan.get("dangerous_gb", 0),
+        )
         return urirun.ok(
             connector=CONNECTOR_ID,
             action="storage-plan",
             mutating=False,
             llmUsed=False,
             plan=plan,
+            auditLog=audit_log,
         )
     except Exception as exc:  # noqa: BLE001
         return _fail(str(exc), "storage-plan")
@@ -243,14 +329,24 @@ def cleanup_preview(service: str, threshold_mb: int = 1) -> dict[str, Any]:
         scanner = _scanner(threshold_mb)
         entries = _validate_safe_target(scanner, service)
         preview = scanner.cleanup_service(service, dry_run=True)
+        paths = [entry.path for entry in entries]
+        audit_log = _audit(
+            "cleanup.preview",
+            service=service,
+            thresholdMb=scanner.threshold_mb,
+            paths=paths,
+            command=preview.get("output", ""),
+            risk="safe",
+        )
         return urirun.ok(
             connector=CONNECTOR_ID,
             action="cleanup-preview",
             mutating=False,
             service=service,
-            paths=[entry.path for entry in entries],
+            paths=paths,
             preview=preview,
             requiredConfirmation=CONFIRMATION,
+            auditLog=audit_log,
         )
     except Exception as exc:  # noqa: BLE001
         return _fail(str(exc), "cleanup-preview", service=service)
@@ -269,6 +365,7 @@ def cleanup_cache(
 ) -> dict[str, Any]:
     service = (service or "").strip().lower()
     if confirm != CONFIRMATION:
+        _audit("cleanup.denied", service=service, reason="confirmation-mismatch")
         return _fail(
             f"confirmation must equal {CONFIRMATION!r}",
             "cleanup-cache",
@@ -280,22 +377,39 @@ def cleanup_cache(
         before = round(sum(entry.size_gb for entry in entries), 3)
         result = scanner.cleanup_service(service, dry_run=False)
         if not result.get("success"):
+            _audit(
+                "cleanup.failed",
+                service=service,
+                paths=[entry.path for entry in entries],
+                error=result.get("error") or "FixOS cleanup failed",
+            )
             return _fail(
                 result.get("error") or "FixOS cleanup failed",
                 "cleanup-cache",
                 service=service,
                 fixosResult=result,
             )
+        paths = [entry.path for entry in entries]
+        audit_log = _audit(
+            "cleanup.completed",
+            service=service,
+            paths=paths,
+            beforeGb=before,
+            freedGb=result.get("space_freed_gb", 0),
+            returncode=result.get("returncode"),
+        )
         return urirun.ok(
             connector=CONNECTOR_ID,
             action="cleanup-cache",
             service=service,
-            paths=[entry.path for entry in entries],
+            paths=paths,
             beforeGb=before,
             freedGb=result.get("space_freed_gb", 0),
             fixosResult=result,
+            auditLog=audit_log,
         )
     except Exception as exc:  # noqa: BLE001
+        _audit("cleanup.denied", service=service, reason=str(exc))
         return _fail(str(exc), "cleanup-cache", service=service)
 
 
