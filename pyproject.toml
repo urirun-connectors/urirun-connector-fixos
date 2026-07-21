@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "urirun-connector-fixos"
+version = "0.1.0"
+description = "Safe UriRun connector for FixOS storage diagnostics and guarded cache cleanup"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+authors = [{ name = "if-uri" }]
+dependencies = [
+  "urirun>=0.4.194",
+  "fixos>=2.2.37,<3",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/urirun-connectors/urirun-connector-fixos"
+Repository = "https://github.com/urirun-connectors/urirun-connector-fixos"
+
+[project.scripts]
+urirun-fixos = "urirun_connector_fixos.core:main"
+
+[project.entry-points."urirun.bindings"]
+fixos = "urirun_connector_fixos.core:urirun_bindings"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["urirun_connector_fixos*"]
+
+[tool.setuptools.package-data]
+urirun_connector_fixos = ["connector.manifest.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

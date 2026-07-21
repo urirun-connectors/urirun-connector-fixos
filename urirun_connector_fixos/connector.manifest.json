@@ -1,0 +1,37 @@
+{
+  "id": "fixos",
+  "name": "FixOS storage diagnostics",
+  "status": "available",
+  "category": "Ops",
+  "summary": "Inspect disk usage, build FixOS cleanup plans and clean only explicitly confirmed rebuildable caches.",
+  "description": "A constrained UriRun adapter for FixOS. Read-only routes expose disk capacity, FixOS risk-tiered plans and cleanup previews. The sole command route accepts only a conservative static allow-list of rebuildable developer caches, requires FixOS to classify every discovered path as safe, and requires exact confirmation. It never exposes a generic shell, arbitrary argv, container stores, backups, application data, AI models or LLM credentials.",
+  "useCases": [
+    "Audit a remote node's storage without an LLM.",
+    "Show the exact FixOS cleanup command and affected paths before execution.",
+    "Clean one explicitly selected rebuildable cache through a guarded UriRun route."
+  ],
+  "requires": {
+    "python": ["urirun>=0.4.194", "fixos>=2.2.37,<3"]
+  },
+  "keywords": ["fixos", "storage", "disk", "cleanup", "cache", "diagnostics", "rpi"],
+  "publisher": {
+    "name": "urirun-connectors",
+    "url": "https://github.com/urirun-connectors",
+    "github": "https://github.com/urirun-connectors"
+  },
+  "provenance": "verified",
+  "docsUrl": "https://github.com/urirun-connectors/urirun-connector-fixos",
+  "install": {
+    "mode": "urirun-extra",
+    "pipSpec": "urirun-connector-fixos @ git+https://github.com/urirun-connectors/urirun-connector-fixos.git@main"
+  },
+  "routes": [
+    "fixos://host/doctor/query/report",
+    "fixos://host/storage/query/status",
+    "fixos://host/storage/query/plan",
+    "fixos://host/storage/query/preview",
+    "fixos://host/storage/command/cleanup-cache"
+  ],
+  "uriSchemes": ["fixos"],
+  "adapterKinds": ["local-function"]
+}
