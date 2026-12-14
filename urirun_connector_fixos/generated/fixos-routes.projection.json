@@ -1,0 +1,86 @@
+{
+  "authority": "catalog_only_no_execution_grant",
+  "entries": [
+    {
+      "content_sha256": "sha256:41989f3bd95f039fd378dc59063af70230aaef74ccda9458314e1e8cbc9dd3f5",
+      "effects": [
+        "read"
+      ],
+      "id": "fixos://host/audit/query/recent",
+      "scheme": "fixos",
+      "source_id": "FIXOS_ROUTES",
+      "source_kind": "connector",
+      "source_path": "urirun_connector_fixos/connector.manifest.json",
+      "uri": "fixos://host/audit/query/recent"
+    },
+    {
+      "content_sha256": "sha256:41989f3bd95f039fd378dc59063af70230aaef74ccda9458314e1e8cbc9dd3f5",
+      "effects": [
+        "read"
+      ],
+      "id": "fixos://host/doctor/query/report",
+      "scheme": "fixos",
+      "source_id": "FIXOS_ROUTES",
+      "source_kind": "connector",
+      "source_path": "urirun_connector_fixos/connector.manifest.json",
+      "uri": "fixos://host/doctor/query/report"
+    },
+    {
+      "content_sha256": "sha256:41989f3bd95f039fd378dc59063af70230aaef74ccda9458314e1e8cbc9dd3f5",
+      "effects": [
+        "write"
+      ],
+      "id": "fixos://host/storage/command/cleanup-cache",
+      "scheme": "fixos",
+      "source_id": "FIXOS_ROUTES",
+      "source_kind": "connector",
+      "source_path": "urirun_connector_fixos/connector.manifest.json",
+      "uri": "fixos://host/storage/command/cleanup-cache"
+    },
+    {
+      "content_sha256": "sha256:41989f3bd95f039fd378dc59063af70230aaef74ccda9458314e1e8cbc9dd3f5",
+      "effects": [
+        "read"
+      ],
+      "id": "fixos://host/storage/query/plan",
+      "scheme": "fixos",
+      "source_id": "FIXOS_ROUTES",
+      "source_kind": "connector",
+      "source_path": "urirun_connector_fixos/connector.manifest.json",
+      "uri": "fixos://host/storage/query/plan"
+    },
+    {
+      "content_sha256": "sha256:41989f3bd95f039fd378dc59063af70230aaef74ccda9458314e1e8cbc9dd3f5",
+      "effects": [
+        "read"
+      ],
+      "id": "fixos://host/storage/query/preview",
+      "scheme": "fixos",
+      "source_id": "FIXOS_ROUTES",
+      "source_kind": "connector",
+      "source_path": "urirun_connector_fixos/connector.manifest.json",
+      "uri": "fixos://host/storage/query/preview"
+    },
+    {
+      "content_sha256": "sha256:41989f3bd95f039fd378dc59063af70230aaef74ccda9458314e1e8cbc9dd3f5",
+      "effects": [
+        "read"
+      ],
+      "id": "fixos://host/storage/query/status",
+      "scheme": "fixos",
+      "source_id": "FIXOS_ROUTES",
+      "source_kind": "connector",
+      "source_path": "urirun_connector_fixos/connector.manifest.json",
+      "uri": "fixos://host/storage/query/status"
+    }
+  ],
+  "entry_count": 6,
+  "generated_by": "wellmanifest-registry/0.1.0",
+  "grants_execution_authority": false,
+  "projection_id": "FIXOS_ROUTES_V1",
+  "schema": "wellmanifest.registry/projection/v1",
+  "source_dsl": "urirun_connector_fixos/connector.registry.policy",
+  "spec_sha256": "sha256:73fda74c0fa0b648e1f5f63fecc3004d69405048f4132d232397074ff79f7db0",
+  "target_schema": "wellmanifest.registry/connectors/v1",
+  "ttl": null
+}
