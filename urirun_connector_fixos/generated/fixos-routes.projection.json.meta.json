@@ -1,0 +1,23 @@
+{
+  "artifactSha256": "sha256:b727d9b5c651a6a46d773590fbfb11764fababa3d78073c766e3c138a923dd47",
+  "entryCount": 6,
+  "extraArtifacts": [
+    {
+      "artifactSha256": "sha256:2f44f27f4b84a83f2056a530256ed1e8f93a308f0f742d723a243bd66c8bc4ce",
+      "format": "toon@1",
+      "path": "urirun_connector_fixos/generated/fixos-routes.toon"
+    }
+  ],
+  "generator": {
+    "name": "wellmanifest-registry",
+    "version": "0.1.0"
+  },
+  "projectionId": "FIXOS_ROUTES_V1",
+  "schema": "wellmanifest.registry/sidecar/v1",
+  "semanticSha256": "sha256:fd1ab0d6078f349b238cc8f72adc626db579875a82d10ba41bb3fdfebc4bcbde",
+  "source": "urirun_connector_fixos/connector.registry.policy",
+  "specSha256": "sha256:73fda74c0fa0b648e1f5f63fecc3004d69405048f4132d232397074ff79f7db0",
+  "target": "urirun_connector_fixos/generated/fixos-routes.projection.json",
+  "targetFormat": "repo-json@1",
+  "targetSchema": "wellmanifest.registry/connectors/v1"
+}

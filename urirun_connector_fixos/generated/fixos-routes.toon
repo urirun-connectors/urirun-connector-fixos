@@ -1,0 +1,8 @@
+# wellmanifest.registry/toon@1 projection=FIXOS_ROUTES_V1 schema=wellmanifest.registry/connectors/v1
+entries[6]{id,uri,source_kind,effects}:
+  fixos://host/audit/query/recent,fixos://host/audit/query/recent,connector,read
+  fixos://host/doctor/query/report,fixos://host/doctor/query/report,connector,read
+  fixos://host/storage/command/cleanup-cache,fixos://host/storage/command/cleanup-cache,connector,write
+  fixos://host/storage/query/plan,fixos://host/storage/query/plan,connector,read
+  fixos://host/storage/query/preview,fixos://host/storage/query/preview,connector,read
+  fixos://host/storage/query/status,fixos://host/storage/query/status,connector,read
